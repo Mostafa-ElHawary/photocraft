@@ -3,7 +3,8 @@
 //!
 //! A transport thread (TCP in the desktop app, a channel in tests) sends [`ControlRequest`]s;
 //! between frames the UI thread hands each to [`handle`], which answers with a [`Reply`] that the
-//! channel settles (`app/control.rs`). Desktop only, as craft-automation's channel is.
+//! channel settles (`app/control.rs`). The desktop feeds it from a TCP transport; the web build
+//! feeds the same channel from its page bridge (`photocraft-web`'s `bridge.rs`).
 //!
 //! Methods:
 //! - `engine.execute {command, params}`: run any engine or UI command by id

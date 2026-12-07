@@ -15,6 +15,7 @@ fn entry_json(entry: &Entry<String>) -> Value {
 
 /// The agent link for `ui.inspect`: its status (`port`, `launchFlags`, `error`), the suite's
 /// `AI-MCP` flag (`mcpFlag`) and the ArtCraft Launcher's switch (`launcher`).
+#[cfg(not(target_arch = "wasm32"))]
 fn agent_link_json(app: &PhotocraftApp) -> Value {
     let status = app.services.agent_link.as_ref().map(|link| link.status().clone()).unwrap_or_default();
     let switch = app.services.agent_switch.as_ref();
@@ -24,6 +25,27 @@ fn agent_link_json(app: &PhotocraftApp) -> Value {
         m.insert("launcher".into(), json!(switch.is_some_and(|s| s.launcher())));
     }
     v
+}
+
+/// The web build has no agent link: `Services::agent_link` and `Services::agent_switch` are the
+/// desktop's TCP server and the Launcher's switch. `ui.inspect` reports the same shape, off, so a
+/// reader of the snapshot sees one schema on both targets.
+#[cfg(target_arch = "wasm32")]
+fn agent_link_json(_app: &PhotocraftApp) -> Value {
+    json!({"port": null, "launchFlags": false, "error": null, "mcpFlag": false, "launcher": false})
+}
+
+/// The extra document windows `ui.inspect` lists. The browser opens documents in the one page, so
+/// the list is empty there; `ui.window.open` needs OS viewports.
+#[cfg(not(target_arch = "wasm32"))]
+fn windows_json(app: &PhotocraftApp) -> Value {
+    json!(app.ui.windows)
+}
+
+/// The web build opens no extra document windows ([`windows_json`]).
+#[cfg(target_arch = "wasm32")]
+fn windows_json(_app: &PhotocraftApp) -> Value {
+    json!([])
 }
 
 /// The open canvas context menu's rows for `ui.state`: the spelling suggestions first (type edit
@@ -196,7 +218,7 @@ pub fn inspect(app: &PhotocraftApp, ctx: &egui::Context) -> Value {
         "views": app.ui.views,
         "dialogs": dialogs,
         "rects": rects(app, ctx),
-        "windows": app.ui.windows,
+        "windows": windows_json(app),
         "theme": app.ui.theme.id().as_str(),
         "themeDark": app.ui.theme.is_dark(),
         "status": app.ui.status,

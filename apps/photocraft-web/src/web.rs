@@ -107,7 +107,10 @@ pub fn start() {
                     let mut services = services(inbox.clone(), place_inbox.clone(), drag_pos_service(pen_target.clone(), drag));
                     let mut initial = Some(load_initial_preferences(&presets, database.is_some() && !session.actions().list.actions().is_empty()));
                     services.load_prefs = Some(Box::new(move || initial.take().unwrap_or_else(stored_preferences)));
-                    let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services);
+                    // The page's control requests (`bridge.rs`) reach the app's method table through
+                    // the same channel the desktop's TCP server feeds.
+                    let (bridge, control) = crate::bridge::Bridge::install(&cc.egui_ctx);
+                    let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services).with_control(control);
                     if !preset_warnings.is_empty() {
                         photocraft_ui_egui::notices::post(
                             &mut app,
@@ -129,6 +132,7 @@ pub fn start() {
                     guard_unload(unsaved.clone());
                     Ok(Box::new(WebShell {
                         app,
+                        bridge,
                         inbox,
                         place_inbox,
                         unsaved,
@@ -364,6 +368,8 @@ async fn fetch_bytes(url: &str, integrity: Option<&str>) -> Result<Vec<u8>, Stri
 /// so the app's own drop path can't handle them) and feed them through the inboxes.
 struct WebShell {
     app: Box<PhotocraftApp>,
+    /// The page's control requests and the replies to post back (`bridge.rs`).
+    bridge: crate::bridge::Bridge,
     /// Dropped files to open as documents.
     inbox: Inbox,
     /// Dropped files to place on the active document's canvas.
@@ -500,6 +506,9 @@ impl eframe::App for WebShell {
         }
         self.serve_fonts(ctx);
         self.app.logic_frame(ctx, frame);
+        // Requests the logic phase answered, and the ones its channel dropped: the page gets its
+        // replies this frame rather than the next.
+        self.bridge.drain();
         self.save_presets(ctx);
     }
 
@@ -547,6 +556,8 @@ impl eframe::App for WebShell {
             });
         }
         self.app.ui_frame(ui, frame);
+        // Replies that waited on injected input settle at the end of the UI pass.
+        self.bridge.drain();
         self.save_presets(ui.ctx());
     }
 }

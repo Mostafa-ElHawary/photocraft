@@ -9,7 +9,6 @@ use super::{
 mod clipboard;
 mod commands;
 pub(crate) use commands::{refusal_status, translated_refusal};
-#[cfg(not(target_arch = "wasm32"))]
 mod control;
 pub(crate) mod doc_queries;
 mod files;
@@ -325,7 +324,6 @@ impl eframe::App for PhotocraftApp {
         // Native menu clicks become the commands they fire (see `native_menu`).
         native_menu::poll(self, ctx);
         shortcuts::clipboard_keys(ctx, ctx.text_edit_focused() || self.ui.text_edit.is_some(), raw_input);
-        #[cfg(not(target_arch = "wasm32"))]
         self.withdraw_stale_input(ctx);
         // A pen held still is no touch screen's press-and-hold right click (stylus.rs).
         let pen_down = self.stylus.pen_contacts.observe(&raw_input.events);

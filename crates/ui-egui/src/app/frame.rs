@@ -82,7 +82,6 @@ impl PhotocraftApp {
         self.check_gpu(ctx);
         #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
         let _ = self.live_tokens.poll(ctx, &self.ui.theme);
-        #[cfg(not(target_arch = "wasm32"))]
         self.drain_control(ctx);
         view_cmds::leave_full_screen_without_document(self);
         // A box drag that ended without a release reaching the Type tool keeps its box, before
@@ -170,7 +169,6 @@ impl PhotocraftApp {
         self.ui_body(ui);
         // What an injected step changed is the target of the rest of its request: only a change
         // between passes withdraws queued input (`withdraw_stale_input`).
-        #[cfg(not(target_arch = "wasm32"))]
         if self.input_queued_for.is_some() && WindowHost::of(&ctx).injected_pass() {
             self.input_queued_for = Some(self.input_target());
         }
@@ -191,7 +189,6 @@ impl PhotocraftApp {
         self.finish_frame(&ctx, ui_ms);
         // The window host injects one step per pass and asks for the next pass itself; once it has
         // run every step, the replies waiting on them are answered.
-        #[cfg(not(target_arch = "wasm32"))]
         self.poll_input(&ctx);
         // A menu or dialog can start a filter after `jobs_ui::tick` ran in this frame. Keep
         // polling it even when the platform would otherwise put the event loop to sleep.
