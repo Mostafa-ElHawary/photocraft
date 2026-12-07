@@ -25,7 +25,12 @@ photocraft-doc = { path = "crates/doc" }
 photocraft-ops = { path = "crates/ops" }
 craft-plist = { git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75" }
 craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75" }
-photocraft-codecs = { package = "craft-image-codecs", git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75" }
+# The browser build opens and exports PNG, JPEG, GIF, BMP, ICO, QOI and HDR (those come from the
+# `image` crate inside craft-image-codecs and are not optional), plus WebP and TIFF, and nothing
+# else, so the codec crate is built without its default set: DDS, DICOM, DPX, OpenEXR, FITS, IFF,
+# JPEG 2000, JPEG LS, PNM, TGA, XPM and JPEG XL export are left out. A format left out is still
+# detected and reports an unsupported error instead of decoding.
+photocraft-codecs = { package = "craft-image-codecs", git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75", default-features = false, features = ["webp", "tiff"] }
 photocraft-formats = { package = "craft-file-formats", git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75", features = ["raster-codecs", "pdf", "svg", "ora", "kra", "xcf", "pdn", "raw", "psd", "affinity", "pcraft"] }
 photocraft-raw = { path = "crates/raw" }
 craft-affinity = { git = "https://github.com/storytold/craft-libs", rev = "26ea14b755616bd184fa65709db5017f8d9c4e75" }
