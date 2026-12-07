@@ -461,6 +461,16 @@ jobs:
             largest=$(find target/web-package -type f -printf '%s %f\n' | sort -n | tail -1)
             row "largest file in the site: ${largest#* }" "${largest%% *}" "24 MiB"
           } >> "$GITHUB_STEP_SUMMARY"
+      # The summary is not readable from a script, so print the same numbers in the run log.
+      - name: Print the browser sizes in the run log
+        if: success()
+        run: |
+          for wasm in dist/web/*.wasm; do
+            echo "wasm $(basename "$wasm"): $(wc -c < "$wasm" | tr -d ' ') bytes"
+          done
+          echo "packaged files, largest last:"
+          find target/web-package -type f -printf '%10s  %f\n' | sort -n | tail -6
+          echo "gzip part bytes: $(cat target/web-package/*/app/*.part-* 2>/dev/null | wc -c | tr -d ' ')"
 
   fuzz:
     timeout-minutes: 60
